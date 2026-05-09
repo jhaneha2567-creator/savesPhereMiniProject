@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Recurring | SaveSphere</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/main.css}"/>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon"><i class="fas fa-shield-halved"></i></div><span class="brand-name">SaveSphere</span></div>
+    <ul class="sidebar-nav">
+        <li class="nav-item"><a th:href="@{/dashboard}" class="nav-link"><i class="fas fa-chart-pie nav-icon"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a th:href="@{/transactions}" class="nav-link"><i class="fas fa-exchange-alt nav-icon"></i><span>Transactions</span></a></li>
+        <li class="nav-item"><a th:href="@{/budgets}" class="nav-link"><i class="fas fa-wallet nav-icon"></i><span>Budgets</span></a></li>
+        <li class="nav-item"><a th:href="@{/goals}" class="nav-link"><i class="fas fa-bullseye nav-icon"></i><span>Goals</span></a></li>
+        <li class="nav-item"><a th:href="@{/recurring}" class="nav-link active"><i class="fas fa-sync-alt nav-icon"></i><span>Recurring</span></a></li>
+        <li class="nav-item"><a th:href="@{/reports}" class="nav-link"><i class="fas fa-chart-bar nav-icon"></i><span>Reports</span></a></li>
+        <li class="nav-item"><a th:href="@{/profile}" class="nav-link"><i class="fas fa-user-cog nav-icon"></i><span>Profile</span></a></li>
+    </ul>
+    <div class="sidebar-footer">
+        <div class="user-avatar" th:text="${#strings.substring(user.fullName,0,1).toUpperCase()}">U</div>
+        <div class="user-details"><span class="user-name" th:text="${user.fullName}">User</span><span class="user-role">Personal Finance</span></div>
+        <a th:href="@{/logout}" class="logout-btn"><i class="fas fa-sign-out-alt"></i></a>
+    </div>
+</nav>
+<div class="main-wrapper">
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+        <div class="topbar-title">Recurring Transactions</div>
+        <div class="topbar-actions"><a th:href="@{/recurring/new}" class="btn btn-primary btn-sm"><i class="fas fa-plus me-1"></i> Add Recurring</a></div>
+    </header>
+    <div class="flash-container" th:if="${success != null}">
+        <div class="alert alert-success"><i class="fas fa-check-circle me-2"></i><span th:text="${success}"></span><button class="alert-close"><i class="fas fa-times"></i></button></div>
+    </div>
+    <main class="page-content">
+        <div th:if="${recurring.empty}" class="card"><div class="empty-state">
+            <i class="fas fa-sync-alt"></i><h3>No recurring transactions</h3>
+            <p><a th:href="@{/recurring/new}" style="color:var(--primary);">Add your first recurring transaction</a></p>
+        </div></div>
+        <div class="card" th:unless="${recurring.empty}">
+            <div class="table-wrapper">
+                <table>
+                    <thead><tr>
+                        <th>Title</th><th>Category</th><th>Type</th><th>Frequency</th>
+                        <th>Next Due</th><th style="text-align:right;">Amount</th><th>Status</th><th style="text-align:center;">Actions</th>
+                    </tr></thead>
+                    <tbody>
+                    <tr th:each="r : ${recurring}">
+                        <td>
+                            <div style="font-weight:600;" th:text="${r.title}">Title</div>
+                            <div style="font-size:.75rem;color:var(--text-muted);" th:if="${r.description != null}" th:text="${r.description}">Desc</div>
+                        </td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:6px;">
+                                <i th:class="'fas ' + ${r.category.icon}" style="color:var(--primary);width:16px;"></i>
+                                <span th:text="${r.category.displayName}">Cat</span>
+                            </div>
+                        </td>
+                        <td><span class="badge" th:classappend="${r.type.name()=='INCOME'}?'badge-income':'badge-expense'" th:text="${r.type.name()}">Type</span></td>
+                        <td><span class="badge" style="background:var(--primary-light);color:var(--primary);" th:text="${r.frequency}">Freq</span></td>
+                        <td th:text="${r.nextDueDate != null ? #temporals.format(r.nextDueDate,'dd/MM/yyyy') : '-'}">Date</td>
+                        <td style="text-align:right;font-weight:700;" th:text="'₹'+${#numbers.formatDecimal(r.amount,1,'COMMA',0,'POINT')}">₹0</td>
+                        <td>
+                            <span class="badge" th:classappend="${r.active}?'badge-success':'badge-danger'" th:text="${r.active}?'Active':'Inactive'">Active</span>
+                        </td>
+                        <td style="text-align:center;">
+                            <form th:action="@{/recurring/{id}/delete(id=${r.id})}" method="post" class="delete-form">
+                                <button type="submit" class="btn btn-danger btn-icon" title="Delete"><i class="fas fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+<a th:href="@{/recurring/new}" class="fab"><i class="fas fa-plus"></i></a>
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

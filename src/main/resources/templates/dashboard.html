@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Dashboard | SaveSphere</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/main.css}"/>
+</head>
+<body>
+
+<nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-icon"><i class="fas fa-shield-halved"></i></div>
+        <span class="brand-name">SaveSphere</span>
+    </div>
+    <ul class="sidebar-nav">
+        <li class="nav-item"><a th:href="@{/dashboard}" class="nav-link active"><i class="fas fa-chart-pie nav-icon"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a th:href="@{/transactions}" class="nav-link"><i class="fas fa-exchange-alt nav-icon"></i><span>Transactions</span></a></li>
+        <li class="nav-item"><a th:href="@{/budgets}" class="nav-link"><i class="fas fa-wallet nav-icon"></i><span>Budgets</span></a></li>
+        <li class="nav-item"><a th:href="@{/goals}" class="nav-link"><i class="fas fa-bullseye nav-icon"></i><span>Goals</span></a></li>
+        <li class="nav-item"><a th:href="@{/recurring}" class="nav-link"><i class="fas fa-sync-alt nav-icon"></i><span>Recurring</span></a></li>
+        <li class="nav-item"><a th:href="@{/reports}" class="nav-link"><i class="fas fa-chart-bar nav-icon"></i><span>Reports</span></a></li>
+        <li class="nav-item"><a th:href="@{/profile}" class="nav-link"><i class="fas fa-user-cog nav-icon"></i><span>Profile</span></a></li>
+    </ul>
+    <div class="sidebar-footer">
+        <div class="user-avatar" th:text="${#strings.substring(user.fullName,0,1).toUpperCase()}">U</div>
+        <div class="user-details">
+            <span class="user-name" th:text="${user.fullName}">User</span>
+            <span class="user-role">Personal Finance</span>
+        </div>
+        <a th:href="@{/logout}" class="logout-btn" title="Logout"><i class="fas fa-sign-out-alt"></i></a>
+    </div>
+</nav>
+
+<div class="main-wrapper">
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+        <div class="topbar-title">Dashboard — <span th:text="${dashboard.currentMonthName + ' ' + dashboard.currentYear}"></span></div>
+        <div class="topbar-actions">
+            <button class="btn btn-outline btn-sm" id="darkModeToggle" title="Toggle dark mode"><i class="fas fa-moon"></i></button>
+            <a th:href="@{/transactions/new}" class="btn btn-primary btn-sm"><i class="fas fa-plus me-1"></i> Add Transaction</a>
+        </div>
+    </header>
+
+    <!-- Alerts -->
+    <div class="flash-container" th:if="${dashboard.alerts != null and !dashboard.alerts.empty}">
+        <div th:each="alert : ${dashboard.alerts}" class="alert alert-warning" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;">
+            <span th:text="${alert}"></span>
+            <button class="alert-close"><i class="fas fa-times"></i></button>
+        </div>
+    </div>
+    <div class="flash-container" th:if="${success != null}">
+        <div class="alert alert-success"><i class="fas fa-check-circle me-2"></i><span th:text="${success}"></span><button class="alert-close"><i class="fas fa-times"></i></button></div>
+    </div>
+
+    <main class="page-content">
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card income">
+                <div class="stat-icon"><i class="fas fa-arrow-down"></i></div>
+                <div class="stat-info">
+                    <div class="stat-label">Monthly Income</div>
+                    <div class="stat-value text-success" th:text="'₹' + ${#numbers.formatDecimal(dashboard.monthlyIncome, 1, 'COMMA', 0, 'POINT')}">₹0</div>
+                    <div class="stat-sub">Forecast: <span th:text="'₹' + ${#numbers.formatDecimal(dashboard.forecastedIncome, 1, 'COMMA', 0, 'POINT')}">₹0</span></div>
+                </div>
+            </div>
+            <div class="stat-card expense">
+                <div class="stat-icon"><i class="fas fa-arrow-up"></i></div>
+                <div class="stat-info">
+                    <div class="stat-label">Monthly Expenses</div>
+                    <div class="stat-value text-danger" th:text="'₹' + ${#numbers.formatDecimal(dashboard.monthlyExpense, 1, 'COMMA', 0, 'POINT')}">₹0</div>
+                    <div class="stat-sub">Forecast: <span th:text="'₹' + ${#numbers.formatDecimal(dashboard.forecastedExpense, 1, 'COMMA', 0, 'POINT')}">₹0</span></div>
+                </div>
+            </div>
+            <div class="stat-card savings">
+                <div class="stat-icon"><i class="fas fa-piggy-bank"></i></div>
+                <div class="stat-info">
+                    <div class="stat-label">Monthly Savings</div>
+                    <div class="stat-value" th:classappend="${dashboard.monthlySavings >= 0} ? 'text-success' : 'text-danger'"
+                         th:text="'₹' + ${#numbers.formatDecimal(dashboard.monthlySavings, 1, 'COMMA', 0, 'POINT')}">₹0</div>
+                    <div class="stat-sub">Rate: <span th:text="${#numbers.formatDecimal(dashboard.savingsRate, 1, 0)} + '%'">0%</span></div>
+                </div>
+            </div>
+            <div class="stat-card monthly">
+                <div class="stat-icon"><i class="fas fa-landmark"></i></div>
+                <div class="stat-info">
+                    <div class="stat-label">Net Worth</div>
+                    <div class="stat-value" th:classappend="${dashboard.netWorth >= 0} ? 'text-success' : 'text-danger'"
+                         th:text="'₹' + ${#numbers.formatDecimal(dashboard.netWorth, 1, 'COMMA', 0, 'POINT')}">₹0</div>
+                    <div class="stat-sub">Total income − expenses</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="dashboard-grid">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title"><i class="fas fa-chart-line"></i> Income vs Expenses (6 Months)</div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container"><canvas id="trendChart"></canvas></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title"><i class="fas fa-chart-pie"></i> Expense Breakdown</div>
+                    <span style="font-size:.8rem;color:var(--text-muted);" th:text="${dashboard.currentMonthName}"></span>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container-sm"><canvas id="expenseChart"></canvas></div>
+                    <div id="expenseLegend" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Year-over-Year Chart -->
+        <div class="card mb-4" th:if="${dashboard.yearlyTrends != null and !dashboard.yearlyTrends.empty}">
+            <div class="card-header">
+                <div class="card-title"><i class="fas fa-calendar-alt"></i> Year-over-Year Comparison</div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container"><canvas id="yearlyChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Goals + Budget -->
+        <div class="dashboard-grid">
+            <!-- Savings Goals -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title"><i class="fas fa-bullseye"></i> Savings Goals</div>
+                    <a th:href="@{/goals}" class="btn btn-outline btn-sm">Manage</a>
+                </div>
+                <div class="card-body">
+                    <div th:if="${dashboard.activeGoals == null or dashboard.activeGoals.empty}" class="empty-state" style="padding:20px 0;">
+                        <i class="fas fa-bullseye"></i>
+                        <h3>No active goals</h3>
+                        <p><a th:href="@{/goals/new}" style="color:var(--primary);">Create a goal</a></p>
+                    </div>
+                    <div th:unless="${dashboard.activeGoals == null or dashboard.activeGoals.empty}">
+                        <div th:each="g : ${dashboard.activeGoals}" style="margin-bottom:16px;">
+                            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                                <span style="font-weight:600;font-size:.875rem;" th:text="${g.name}">Goal</span>
+                                <span style="font-size:.8rem;color:var(--text-muted);"
+                                      th:text="'₹' + ${#numbers.formatDecimal(g.currentAmount,1,'COMMA',0,'POINT')} + ' / ₹' + ${#numbers.formatDecimal(g.targetAmount,1,'COMMA',0,'POINT')}"></span>
+                            </div>
+                            <div class="progress-bar-wrap">
+                                <div class="progress-bar success" th:style="'width:' + ${g.progressPercent} + '%'"></div>
+                            </div>
+                            <div style="font-size:.75rem;color:var(--text-muted);margin-top:4px;">
+                                <span th:text="${#numbers.formatDecimal(g.progressPercent,1,1)} + '% — Target: ' + ${#temporals.format(g.targetDate,'dd/MM/yyyy')}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Budget Status -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title"><i class="fas fa-wallet"></i> Budget Status</div>
+                    <a th:href="@{/budgets}" class="btn btn-outline btn-sm">Manage</a>
+                </div>
+                <div class="card-body">
+                    <div th:if="${dashboard.budgetStatuses.empty}" class="empty-state" style="padding:20px 0;">
+                        <i class="fas fa-wallet"></i>
+                        <h3>No budgets set</h3>
+                        <p><a th:href="@{/budgets/new}" style="color:var(--primary);">Set a budget</a></p>
+                    </div>
+                    <div class="budget-list" th:unless="${dashboard.budgetStatuses.empty}">
+                        <div class="budget-item" th:each="b : ${dashboard.budgetStatuses}">
+                            <div class="budget-header">
+                                <div class="budget-category">
+                                    <div class="budget-icon"><i th:class="'fas ' + ${b.category.icon}"></i></div>
+                                    <span th:text="${b.category.displayName}">Category</span>
+                                    <span class="badge" th:classappend="'badge-' + ${b.statusClass}"
+                                          th:text="${b.overBudget} ? 'Over' : (${b.percentageUsed >= 80} ? 'Near' : 'OK')">OK</span>
+                                </div>
+                                <div class="budget-amounts">
+                                    <strong th:text="'₹' + ${#numbers.formatDecimal(b.spentAmount,1,'COMMA',0,'POINT')}">₹0</strong>
+                                    / <span th:text="'₹' + ${#numbers.formatDecimal(b.limitAmount,1,'COMMA',0,'POINT')}">₹0</span>
+                                </div>
+                            </div>
+                            <div class="progress-bar-wrap">
+                                <div class="progress-bar" th:classappend="${b.statusClass}" th:style="'width:' + ${b.percentageUsed} + '%'"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Transactions + Upcoming Recurring -->
+        <div class="dashboard-grid">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title"><i class="fas fa-clock"></i> Recent Transactions</div>
+                    <a th:href="@{/transactions}" class="btn btn-outline btn-sm">View All</a>
+                </div>
+                <div class="card-body" style="padding:0;">
+                    <div th:if="${dashboard.recentTransactions.empty}" class="empty-state">
+                        <i class="fas fa-receipt"></i><h3>No transactions yet</h3>
+                        <p><a th:href="@{/transactions/new}" style="color:var(--primary);">Add your first</a></p>
+                    </div>
+                    <div class="table-wrapper" th:unless="${dashboard.recentTransactions.empty}">
+                        <table>
+                            <tbody>
+                            <tr th:each="t : ${dashboard.recentTransactions}">
+                                <td>
+                                    <div style="font-weight:600;font-size:.875rem;" th:text="${t.title}">Title</div>
+                                    <div style="font-size:.75rem;color:var(--text-muted);" th:text="${t.category.displayName}">Cat</div>
+                                </td>
+                                <td><span class="badge" th:classappend="${t.type.name()=='INCOME'}?'badge-income':'badge-expense'" th:text="${t.type.name()}">Type</span></td>
+                                <td style="text-align:right;">
+                                    <span th:classappend="${t.type.name()=='INCOME'}?'text-success fw-600':'text-danger fw-600'"
+                                          th:text="(${t.type.name()=='INCOME'}?'+':'-')+'₹'+${#numbers.formatDecimal(t.amount,1,'COMMA',0,'POINT')}">₹0</span>
+                                    <div style="font-size:.75rem;color:var(--text-muted);" th:text="${#temporals.format(t.transactionDate,'dd/MM/yyyy')}">Date</div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title"><i class="fas fa-sync-alt"></i> Upcoming Recurring</div>
+                    <a th:href="@{/recurring}" class="btn btn-outline btn-sm">Manage</a>
+                </div>
+                <div class="card-body" style="padding:0;">
+                    <div th:if="${dashboard.upcomingRecurring == null or dashboard.upcomingRecurring.empty}" class="empty-state">
+                        <i class="fas fa-sync-alt"></i><h3>No recurring set</h3>
+                        <p><a th:href="@{/recurring/new}" style="color:var(--primary);">Add recurring</a></p>
+                    </div>
+                    <div class="table-wrapper" th:unless="${dashboard.upcomingRecurring == null or dashboard.upcomingRecurring.empty}">
+                        <table>
+                            <tbody>
+                            <tr th:each="r : ${dashboard.upcomingRecurring}">
+                                <td>
+                                    <div style="font-weight:600;font-size:.875rem;" th:text="${r.title}">Title</div>
+                                    <div style="font-size:.75rem;color:var(--text-muted);" th:text="${r.frequency}">Freq</div>
+                                </td>
+                                <td><span class="badge" th:classappend="${r.type.name()=='INCOME'}?'badge-income':'badge-expense'" th:text="${r.type.name()}">Type</span></td>
+                                <td style="text-align:right;">
+                                    <span style="font-weight:700;" th:text="'₹'+${#numbers.formatDecimal(r.amount,1,'COMMA',0,'POINT')}">₹0</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- Floating Add Button -->
+<a th:href="@{/transactions/new}" class="fab" title="Add Transaction">
+    <i class="fas fa-plus"></i>
+</a>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script th:src="@{/js/main.js}"></script>
+<script th:inline="javascript">
+/*<![CDATA[*/
+const trendLabels = /*[[${dashboard.monthlyTrends.![monthLabel]}]]*/ [];
+const trendIncome = /*[[${dashboard.monthlyTrends.![income]}]]*/ [];
+const trendExpense = /*[[${dashboard.monthlyTrends.![expense]}]]*/ [];
+const trendSavings = /*[[${dashboard.monthlyTrends.![savings]}]]*/ [];
+const expenseLabels = /*[[${dashboard.expenseByCategory.keySet()}]]*/ [];
+const expenseValues = /*[[${dashboard.expenseByCategory.values()}]]*/ [];
+const yearlyLabels = /*[[${dashboard.yearlyTrends.![year]}]]*/ [];
+const yearlyIncome = /*[[${dashboard.yearlyTrends.![income]}]]*/ [];
+const yearlyExpense = /*[[${dashboard.yearlyTrends.![expense]}]]*/ [];
+
+const palette = ['#6366f1','#10b981','#f59e0b','#ef4444','#0ea5e9','#8b5cf6','#ec4899','#14b8a6','#f97316','#84cc16','#06b6d4','#a855f7'];
+
+// Trend Chart
+new Chart(document.getElementById('trendChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: trendLabels,
+    datasets: [
+      { label: 'Income', data: trendIncome, backgroundColor: 'rgba(16,185,129,.8)', borderRadius: 6, borderSkipped: false },
+      { label: 'Expenses', data: trendExpense, backgroundColor: 'rgba(239,68,68,.8)', borderRadius: 6, borderSkipped: false },
+      { label: 'Savings', data: trendSavings, type: 'line', borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,.1)',
+        borderWidth: 2, pointBackgroundColor: '#6366f1', pointRadius: 4, fill: true, tension: 0.4 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'top', labels: { font: { family: 'Inter', size: 12 }, usePointStyle: true } },
+      tooltip: { callbacks: { label: ctx => ' ₹' + Number(ctx.raw).toLocaleString('en-IN') } } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 11 } } },
+      y: { grid: { color: '#f1f5f9' }, ticks: { font: { family: 'Inter', size: 11 }, callback: v => '₹' + Number(v).toLocaleString('en-IN') } }
+    }
+  }
+});
+
+// Expense Donut
+const expCtx = document.getElementById('expenseChart').getContext('2d');
+if (expenseValues.length > 0) {
+  new Chart(expCtx, {
+    type: 'doughnut',
+    data: { labels: expenseLabels, datasets: [{ data: expenseValues, backgroundColor: palette, borderWidth: 2, borderColor: '#fff', hoverOffset: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '65%',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ₹' + Number(ctx.raw).toLocaleString('en-IN') } } } }
+  });
+  const legend = document.getElementById('expenseLegend');
+  expenseLabels.forEach((label, i) => {
+    const item = document.createElement('div');
+    item.style.cssText = 'display:flex;align-items:center;gap:5px;font-size:.75rem;color:#64748b;';
+    item.innerHTML = `<span style="width:10px;height:10px;border-radius:50%;background:${palette[i%palette.length]};flex-shrink:0;"></span>${label}`;
+    legend.appendChild(item);
+  });
+} else {
+  expCtx.canvas.parentElement.innerHTML = '<div class="empty-state" style="padding:30px 0;"><i class="fas fa-chart-pie"></i><h3>No expense data</h3></div>';
+}
+
+// Yearly Chart
+if (yearlyLabels.length > 0 && document.getElementById('yearlyChart')) {
+  new Chart(document.getElementById('yearlyChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: yearlyLabels,
+      datasets: [
+        { label: 'Income', data: yearlyIncome, backgroundColor: 'rgba(16,185,129,.8)', borderRadius: 6 },
+        { label: 'Expenses', data: yearlyExpense, backgroundColor: 'rgba(239,68,68,.8)', borderRadius: 6 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top', labels: { font: { family: 'Inter', size: 12 }, usePointStyle: true } },
+        tooltip: { callbacks: { label: ctx => ' ₹' + Number(ctx.raw).toLocaleString('en-IN') } } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { grid: { color: '#f1f5f9' }, ticks: { callback: v => '₹' + Number(v).toLocaleString('en-IN') } }
+      }
+    }
+  });
+}
+/*]]>*/
+</script>
+</body>
+</html>

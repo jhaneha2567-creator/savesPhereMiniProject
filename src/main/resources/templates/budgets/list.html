@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Budgets | SaveSphere</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/main.css}"/>
+</head>
+<body>
+
+<nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-icon"><i class="fas fa-shield-halved"></i></div>
+        <span class="brand-name">SaveSphere</span>
+    </div>
+    <ul class="sidebar-nav">
+        <li class="nav-item"><a th:href="@{/dashboard}" class="nav-link"><i class="fas fa-chart-pie nav-icon"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a th:href="@{/transactions}" class="nav-link"><i class="fas fa-exchange-alt nav-icon"></i><span>Transactions</span></a></li>
+        <li class="nav-item"><a th:href="@{/budgets}" class="nav-link active"><i class="fas fa-wallet nav-icon"></i><span>Budgets</span></a></li>
+        <li class="nav-item"><a th:href="@{/transactions/new}" class="nav-link"><i class="fas fa-plus-circle nav-icon"></i><span>Add Transaction</span></a></li>
+    </ul>
+    <div class="sidebar-footer">
+        <div class="user-avatar" th:text="${#strings.substring(user.fullName,0,1).toUpperCase()}">U</div>
+        <div class="user-details">
+            <span class="user-name" th:text="${user.fullName}">User</span>
+            <span class="user-role">Personal Finance</span>
+        </div>
+        <a th:href="@{/logout}" class="logout-btn" title="Logout"><i class="fas fa-sign-out-alt"></i></a>
+    </div>
+</nav>
+
+<div class="main-wrapper">
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+        <div class="topbar-title">Budgets</div>
+        <div class="topbar-actions">
+            <a th:href="@{/budgets/new}" class="btn btn-primary btn-sm">
+                <i class="fas fa-plus me-1"></i> Set Budget
+            </a>
+        </div>
+    </header>
+
+    <div class="flash-container" th:if="${success != null}">
+        <div class="alert alert-success">
+            <i class="fas fa-check-circle me-2"></i><span th:text="${success}"></span>
+            <button class="alert-close"><i class="fas fa-times"></i></button>
+        </div>
+    </div>
+
+    <main class="page-content">
+
+        <!-- Month Filter -->
+        <form th:action="@{/budgets}" method="get" class="filter-bar" style="margin-bottom:20px;">
+            <div class="filter-group">
+                <label class="filter-label">Month</label>
+                <select name="month" class="filter-control">
+                    <option th:each="m : ${#numbers.sequence(1,12)}"
+                            th:value="${m}"
+                            th:text="${{'January','February','March','April','May','June','July','August','September','October','November','December'}[m-1]}"
+                            th:selected="${m == selectedMonth}"></option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Year</label>
+                <select name="year" class="filter-control">
+                    <option th:each="y : ${#numbers.sequence(2022, 2030)}"
+                            th:value="${y}" th:text="${y}" th:selected="${y == selectedYear}"></option>
+                </select>
+            </div>
+            <div class="filter-group" style="justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search me-1"></i> View</button>
+            </div>
+        </form>
+
+        <!-- Budget Cards -->
+        <div th:if="${budgetStatuses.empty}" class="card">
+            <div class="empty-state">
+                <i class="fas fa-wallet"></i>
+                <h3>No budgets for this period</h3>
+                <p><a th:href="@{/budgets/new}" style="color:var(--primary);">Create a budget</a> to start tracking your spending</p>
+            </div>
+        </div>
+
+        <div class="budget-list" th:unless="${budgetStatuses.empty}">
+            <div class="budget-item" th:each="b : ${budgetStatuses}">
+                <div class="budget-header">
+                    <div class="budget-category">
+                        <div class="budget-icon"><i th:class="'fas ' + ${b.category.icon}"></i></div>
+                        <div>
+                            <div style="font-weight:600;" th:text="${b.category.displayName}">Category</div>
+                            <div style="font-size:.75rem;color:var(--text-muted);">Monthly Budget</div>
+                        </div>
+                        <span class="badge" th:classappend="'badge-' + ${b.statusClass}"
+                              th:text="${b.overBudget} ? 'Over Budget' : (${b.percentageUsed >= 80} ? 'Near Limit' : 'On Track')">Status</span>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <a th:href="@{/budgets/{id}/edit(id=${b.budgetId})}" class="btn btn-outline btn-icon" title="Edit">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <form th:action="@{/budgets/{id}/delete(id=${b.budgetId})}" method="post" class="delete-form">
+                            <button type="submit" class="btn btn-danger btn-icon" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="progress-bar-wrap" style="height:10px;">
+                    <div class="progress-bar"
+                         th:classappend="${b.statusClass}"
+                         th:style="'width:' + ${b.percentageUsed} + '%'"></div>
+                </div>
+
+                <div class="budget-footer" style="margin-top:8px;">
+                    <div style="display:flex;gap:20px;">
+                        <div>
+                            <div style="font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;">Spent</div>
+                            <div style="font-weight:700;color:var(--text-primary);"
+                                 th:text="'₹' + ${#numbers.formatDecimal(b.spentAmount, 1, 'COMMA', 0, 'POINT')}">₹0</div>
+                        </div>
+                        <div>
+                            <div style="font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;">Budget</div>
+                            <div style="font-weight:700;color:var(--text-primary);"
+                                 th:text="'₹' + ${#numbers.formatDecimal(b.limitAmount, 1, 'COMMA', 0, 'POINT')}">₹0</div>
+                        </div>
+                        <div>
+                            <div style="font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;">Remaining</div>
+                            <div style="font-weight:700;"
+                                 th:classappend="${b.overBudget} ? 'text-danger' : 'text-success'"
+                                 th:text="'₹' + ${#numbers.formatDecimal(b.remainingAmount, 1, 'COMMA', 0, 'POINT')}">₹0</div>
+                        </div>
+                    </div>
+                    <span style="font-size:.82rem;color:var(--text-muted);"
+                          th:text="${#numbers.formatDecimal(b.percentageUsed, 1, 1)} + '% used'">0%</span>
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

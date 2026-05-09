@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Add Recurring | SaveSphere</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/main.css}"/>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon"><i class="fas fa-shield-halved"></i></div><span class="brand-name">SaveSphere</span></div>
+    <ul class="sidebar-nav">
+        <li class="nav-item"><a th:href="@{/dashboard}" class="nav-link"><i class="fas fa-chart-pie nav-icon"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a th:href="@{/transactions}" class="nav-link"><i class="fas fa-exchange-alt nav-icon"></i><span>Transactions</span></a></li>
+        <li class="nav-item"><a th:href="@{/budgets}" class="nav-link"><i class="fas fa-wallet nav-icon"></i><span>Budgets</span></a></li>
+        <li class="nav-item"><a th:href="@{/goals}" class="nav-link"><i class="fas fa-bullseye nav-icon"></i><span>Goals</span></a></li>
+        <li class="nav-item"><a th:href="@{/recurring}" class="nav-link active"><i class="fas fa-sync-alt nav-icon"></i><span>Recurring</span></a></li>
+        <li class="nav-item"><a th:href="@{/reports}" class="nav-link"><i class="fas fa-chart-bar nav-icon"></i><span>Reports</span></a></li>
+        <li class="nav-item"><a th:href="@{/profile}" class="nav-link"><i class="fas fa-user-cog nav-icon"></i><span>Profile</span></a></li>
+    </ul>
+    <div class="sidebar-footer">
+        <div class="user-avatar" th:text="${#strings.substring(user.fullName,0,1).toUpperCase()}">U</div>
+        <div class="user-details"><span class="user-name" th:text="${user.fullName}">User</span><span class="user-role">Personal Finance</span></div>
+        <a th:href="@{/logout}" class="logout-btn"><i class="fas fa-sign-out-alt"></i></a>
+    </div>
+</nav>
+<div class="main-wrapper">
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+        <div class="topbar-title">Add Recurring Transaction</div>
+        <div class="topbar-actions"><a th:href="@{/recurring}" class="btn btn-outline btn-sm"><i class="fas fa-arrow-left me-1"></i>Back</a></div>
+    </header>
+    <main class="page-content">
+        <div style="max-width:640px;margin:0 auto;">
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i class="fas fa-sync-alt"></i> Recurring Transaction</div></div>
+                <div class="card-body">
+                    <form th:action="@{/recurring/new}" method="post" th:object="${recurringDto}">
+                        <div class="form-group">
+                            <label class="form-label">Type <span class="required">*</span></label>
+                            <div class="type-toggle">
+                                <button type="button" class="type-btn income-btn" th:classappend="${recurringDto.type != null and recurringDto.type.name()=='INCOME'}?' active':''" data-type="INCOME"><i class="fas fa-arrow-down me-1"></i> Income</button>
+                                <button type="button" class="type-btn expense-btn" th:classappend="${recurringDto.type == null or recurringDto.type.name()=='EXPENSE'}?' active':''" data-type="EXPENSE"><i class="fas fa-arrow-up me-1"></i> Expense</button>
+                            </div>
+                            <input type="hidden" id="typeInput" th:field="*{type}" th:value="${recurringDto.type != null ? recurringDto.type : 'EXPENSE'}"/>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Title <span class="required">*</span></label>
+                            <input type="text" th:field="*{title}" class="form-control" th:classappend="${#fields.hasErrors('title')}?'is-invalid':''" placeholder="e.g. Netflix, Rent, Salary"/>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></div>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Amount (₹) <span class="required">*</span></label>
+                                <div class="input-icon-wrap">
+                                    <i class="fas fa-rupee-sign input-icon"></i>
+                                    <input type="number" th:field="*{amount}" class="form-control" placeholder="0.00" step="0.01" min="0.01" style="padding-left:40px;"/>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Category <span class="required">*</span></label>
+                                <select id="categorySelect" th:field="*{category}" class="form-control">
+                                    <option value="">Select category</option>
+                                    <option th:each="c : ${categories}" th:value="${c}" th:text="${c.displayName}"></option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Frequency <span class="required">*</span></label>
+                                <select th:field="*{frequency}" class="form-control">
+                                    <option th:each="f : ${frequencies}" th:value="${f}" th:text="${f}"></option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Start Date <span class="required">*</span></label>
+                                <input type="text" th:field="*{startDate}" class="form-control date-picker" placeholder="dd/MM/yyyy"
+                                       th:value="${recurringDto.startDate != null ? #temporals.format(recurringDto.startDate,'dd/MM/yyyy') : ''}"/>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">End Date <span style="color:var(--text-muted);font-weight:400;">(optional)</span></label>
+                            <input type="text" th:field="*{endDate}" class="form-control date-picker" placeholder="dd/MM/yyyy (leave blank for no end)"
+                                   th:value="${recurringDto.endDate != null ? #temporals.format(recurringDto.endDate,'dd/MM/yyyy') : ''}"/>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Description</label>
+                            <textarea th:field="*{description}" class="form-control" rows="2" placeholder="Optional notes..."></textarea>
+                        </div>
+                        <div style="display:flex;gap:12px;margin-top:8px;">
+                            <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;"><i class="fas fa-save me-1"></i> Save Recurring</button>
+                            <a th:href="@{/recurring}" class="btn btn-outline">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

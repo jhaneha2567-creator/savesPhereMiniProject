@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${pageTitle != null ? pageTitle + ' | SaveSphere' : 'SaveSphere'}">SaveSphere</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/main.css}"/>
+    <th:block th:replace="${extraHead}"></th:block>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-icon">
+            <i class="fas fa-shield-halved"></i>
+        </div>
+        <span class="brand-name">SaveSphere</span>
+    </div>
+
+    <ul class="sidebar-nav">
+        <li class="nav-item">
+            <a th:href="@{/dashboard}" class="nav-link" th:classappend="${activePage == 'dashboard'} ? 'active' : ''">
+                <i class="fas fa-chart-pie nav-icon"></i>
+                <span>Dashboard</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a th:href="@{/transactions}" class="nav-link" th:classappend="${activePage == 'transactions'} ? 'active' : ''">
+                <i class="fas fa-exchange-alt nav-icon"></i>
+                <span>Transactions</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a th:href="@{/budgets}" class="nav-link" th:classappend="${activePage == 'budgets'} ? 'active' : ''">
+                <i class="fas fa-wallet nav-icon"></i>
+                <span>Budgets</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a th:href="@{/transactions/new}" class="nav-link">
+                <i class="fas fa-plus-circle nav-icon"></i>
+                <span>Add Transaction</span>
+            </a>
+        </li>
+    </ul>
+
+    <div class="sidebar-footer">
+        <div class="user-info">
+            <div class="user-avatar" th:text="${user != null ? #strings.substring(user.fullName, 0, 1).toUpperCase() : 'U'}">U</div>
+            <div class="user-details">
+                <span class="user-name" th:text="${user != null ? user.fullName : 'User'}">User</span>
+                <span class="user-role">Personal Finance</span>
+            </div>
+        </div>
+        <a th:href="@{/logout}" class="logout-btn" title="Logout">
+            <i class="fas fa-sign-out-alt"></i>
+        </a>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<div class="main-wrapper">
+    <!-- Top Bar -->
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle">
+            <i class="fas fa-bars"></i>
+        </button>
+        <div class="topbar-title" th:text="${pageTitle != null ? pageTitle : 'Dashboard'}">Dashboard</div>
+        <div class="topbar-actions">
+            <a th:href="@{/transactions/new}" class="btn btn-primary btn-sm">
+                <i class="fas fa-plus me-1"></i> Add Transaction
+            </a>
+        </div>
+    </header>
+
+    <!-- Flash Messages -->
+    <div class="flash-container" th:if="${success != null or error != null}">
+        <div class="alert alert-success" th:if="${success != null}">
+            <i class="fas fa-check-circle me-2"></i>
+            <span th:text="${success}"></span>
+            <button class="alert-close"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="alert alert-danger" th:if="${error != null}">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            <span th:text="${error}"></span>
+            <button class="alert-close"><i class="fas fa-times"></i></button>
+        </div>
+    </div>
+
+    <!-- Page Content -->
+    <main class="page-content">
+        <th:block th:replace="${content}"></th:block>
+    </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+<th:block th:replace="${extraScripts}"></th:block>
+</body>
+</html>

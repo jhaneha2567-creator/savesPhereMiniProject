@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Reports | SaveSphere</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/main.css}"/>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon"><i class="fas fa-shield-halved"></i></div><span class="brand-name">SaveSphere</span></div>
+    <ul class="sidebar-nav">
+        <li class="nav-item"><a th:href="@{/dashboard}" class="nav-link"><i class="fas fa-chart-pie nav-icon"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a th:href="@{/transactions}" class="nav-link"><i class="fas fa-exchange-alt nav-icon"></i><span>Transactions</span></a></li>
+        <li class="nav-item"><a th:href="@{/budgets}" class="nav-link"><i class="fas fa-wallet nav-icon"></i><span>Budgets</span></a></li>
+        <li class="nav-item"><a th:href="@{/goals}" class="nav-link"><i class="fas fa-bullseye nav-icon"></i><span>Goals</span></a></li>
+        <li class="nav-item"><a th:href="@{/recurring}" class="nav-link"><i class="fas fa-sync-alt nav-icon"></i><span>Recurring</span></a></li>
+        <li class="nav-item"><a th:href="@{/reports}" class="nav-link active"><i class="fas fa-chart-bar nav-icon"></i><span>Reports</span></a></li>
+        <li class="nav-item"><a th:href="@{/profile}" class="nav-link"><i class="fas fa-user-cog nav-icon"></i><span>Profile</span></a></li>
+    </ul>
+    <div class="sidebar-footer">
+        <div class="user-avatar" th:text="${#strings.substring(user.fullName,0,1).toUpperCase()}">U</div>
+        <div class="user-details"><span class="user-name" th:text="${user.fullName}">User</span><span class="user-role">Personal Finance</span></div>
+        <a th:href="@{/logout}" class="logout-btn"><i class="fas fa-sign-out-alt"></i></a>
+    </div>
+</nav>
+<div class="main-wrapper">
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+        <div class="topbar-title">Reports & Analytics</div>
+    </header>
+    <main class="page-content">
+
+        <!-- Export Card -->
+        <div class="card mb-4">
+            <div class="card-header"><div class="card-title"><i class="fas fa-download"></i> Export Transactions</div></div>
+            <div class="card-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label">From Date (dd/MM/yyyy)</label>
+                        <input type="text" id="exportStart" class="form-control date-picker" placeholder="dd/MM/yyyy" th:value="${defaultStart}"/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">To Date (dd/MM/yyyy)</label>
+                        <input type="text" id="exportEnd" class="form-control date-picker" placeholder="dd/MM/yyyy" th:value="${defaultEnd}"/>
+                    </div>
+                </div>
+                <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                    <button onclick="exportData('csv')" class="btn btn-success"><i class="fas fa-file-csv me-1"></i> Export CSV</button>
+                    <button onclick="exportData('pdf')" class="btn btn-danger"><i class="fas fa-file-pdf me-1"></i> Export PDF</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Year-over-Year -->
+        <div class="card mb-4" th:if="${yearlyTrends != null and !yearlyTrends.empty}">
+            <div class="card-header"><div class="card-title"><i class="fas fa-calendar-alt"></i> Year-over-Year Comparison</div></div>
+            <div class="card-body">
+                <div class="chart-container"><canvas id="yearlyChart"></canvas></div>
+                <div class="table-wrapper" style="margin-top:20px;">
+                    <table>
+                        <thead><tr><th>Year</th><th style="text-align:right;">Income</th><th style="text-align:right;">Expenses</th><th style="text-align:right;">Savings</th></tr></thead>
+                        <tbody>
+                        <tr th:each="y : ${yearlyTrends}">
+                            <td style="font-weight:600;" th:text="${y.year}">Year</td>
+                            <td style="text-align:right;" class="text-success" th:text="'₹'+${#numbers.formatDecimal(y.income,1,'COMMA',0,'POINT')}">₹0</td>
+                            <td style="text-align:right;" class="text-danger" th:text="'₹'+${#numbers.formatDecimal(y.expense,1,'COMMA',0,'POINT')}">₹0</td>
+                            <td style="text-align:right;font-weight:700;" th:text="'₹'+${#numbers.formatDecimal(y.savings,1,'COMMA',0,'POINT')}">₹0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script th:src="@{/js/main.js}"></script>
+<script th:inline="javascript">
+/*<![CDATA[*/
+const yearlyTrends = /*[[${yearlyTrends}]]*/ [];
+
+function exportData(format) {
+    const start = document.getElementById('exportStart').value;
+    const end = document.getElementById('exportEnd').value;
+    if (!start || !end) { alert('Please select date range'); return; }
+    window.location.href = `/reports/export/${format}?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`;
+}
+
+if (yearlyTrends.length > 0 && document.getElementById('yearlyChart')) {
+    const labels = yearlyTrends.map(y => y.year);
+    const income = yearlyTrends.map(y => y.income);
+    const expense = yearlyTrends.map(y => y.expense);
+    new Chart(document.getElementById('yearlyChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [
+                { label: 'Income', data: income, backgroundColor: 'rgba(16,185,129,.8)', borderRadius: 6 },
+                { label: 'Expenses', data: expense, backgroundColor: 'rgba(239,68,68,.8)', borderRadius: 6 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'top', labels: { font: { family: 'Inter', size: 12 }, usePointStyle: true } },
+                tooltip: { callbacks: { label: ctx => ' ₹' + Number(ctx.raw).toLocaleString('en-IN') } } },
+            scales: {
+                x: { grid: { display: false } },
+                y: { grid: { color: '#f1f5f9' }, ticks: { callback: v => '₹' + Number(v).toLocaleString('en-IN') } }
+            }
+        }
+    });
+}
+/*]]>*/
+</script>
+</body>
+</html>

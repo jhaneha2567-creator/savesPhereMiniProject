@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${editMode} ? 'Edit Budget | SaveSphere' : 'Set Budget | SaveSphere'">Budget | SaveSphere</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/main.css}"/>
+</head>
+<body>
+
+<nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-icon"><i class="fas fa-shield-halved"></i></div>
+        <span class="brand-name">SaveSphere</span>
+    </div>
+    <ul class="sidebar-nav">
+        <li class="nav-item"><a th:href="@{/dashboard}" class="nav-link"><i class="fas fa-chart-pie nav-icon"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a th:href="@{/transactions}" class="nav-link"><i class="fas fa-exchange-alt nav-icon"></i><span>Transactions</span></a></li>
+        <li class="nav-item"><a th:href="@{/budgets}" class="nav-link active"><i class="fas fa-wallet nav-icon"></i><span>Budgets</span></a></li>
+        <li class="nav-item"><a th:href="@{/transactions/new}" class="nav-link"><i class="fas fa-plus-circle nav-icon"></i><span>Add Transaction</span></a></li>
+    </ul>
+    <div class="sidebar-footer">
+        <div class="user-avatar" th:text="${#strings.substring(user.fullName,0,1).toUpperCase()}">U</div>
+        <div class="user-details">
+            <span class="user-name" th:text="${user.fullName}">User</span>
+            <span class="user-role">Personal Finance</span>
+        </div>
+        <a th:href="@{/logout}" class="logout-btn" title="Logout"><i class="fas fa-sign-out-alt"></i></a>
+    </div>
+</nav>
+
+<div class="main-wrapper">
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+        <div class="topbar-title" th:text="${editMode} ? 'Edit Budget' : 'Set Budget'">Budget</div>
+        <div class="topbar-actions">
+            <a th:href="@{/budgets}" class="btn btn-outline btn-sm">
+                <i class="fas fa-arrow-left me-1"></i> Back
+            </a>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <div style="max-width:520px;margin:0 auto;">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fas fa-wallet"></i>
+                        <span th:text="${editMode} ? 'Edit Budget' : 'Set Monthly Budget'">Budget</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form th:action="${editMode} ? @{/budgets/{id}/edit(id=${budgetDto.id})} : @{/budgets/new}"
+                          method="post" th:object="${budgetDto}">
+
+                        <div class="form-group">
+                            <label class="form-label">Category <span class="required">*</span></label>
+                            <select th:field="*{category}" class="form-control"
+                                    th:classappend="${#fields.hasErrors('category')} ? 'is-invalid' : ''">
+                                <option value="">Select expense category</option>
+                                <option th:each="c : ${categories}" th:value="${c}" th:text="${c.displayName}"
+                                        th:selected="${c == budgetDto.category}"></option>
+                            </select>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Budget Limit (₹) <span class="required">*</span></label>
+                            <div class="input-icon-wrap">
+                                <i class="fas fa-rupee-sign input-icon"></i>
+                                <input type="number" th:field="*{limitAmount}" class="form-control"
+                                       th:classappend="${#fields.hasErrors('limitAmount')} ? 'is-invalid' : ''"
+                                       placeholder="0.00" step="0.01" min="0.01" style="padding-left:40px;"/>
+                            </div>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('limitAmount')}" th:errors="*{limitAmount}"></div>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Month <span class="required">*</span></label>
+                                <select th:field="*{budgetMonth}" class="form-control"
+                                        th:classappend="${#fields.hasErrors('budgetMonth')} ? 'is-invalid' : ''">
+                                    <option th:each="m : ${#numbers.sequence(1,12)}"
+                                            th:value="${m}"
+                                            th:text="${{'January','February','March','April','May','June','July','August','September','October','November','December'}[m-1]}"
+                                            th:selected="${m == budgetDto.budgetMonth}"></option>
+                                </select>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('budgetMonth')}" th:errors="*{budgetMonth}"></div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Year <span class="required">*</span></label>
+                                <select th:field="*{budgetYear}" class="form-control"
+                                        th:classappend="${#fields.hasErrors('budgetYear')} ? 'is-invalid' : ''">
+                                    <option th:each="y : ${#numbers.sequence(2022, 2030)}"
+                                            th:value="${y}" th:text="${y}"
+                                            th:selected="${y == budgetDto.budgetYear}"></option>
+                                </select>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('budgetYear')}" th:errors="*{budgetYear}"></div>
+                            </div>
+                        </div>
+
+                        <div style="display:flex;gap:12px;margin-top:8px;">
+                            <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;">
+                                <i class="fas fa-save me-1"></i>
+                                <span th:text="${editMode} ? 'Update Budget' : 'Save Budget'">Save</span>
+                            </button>
+                            <a th:href="@{/budgets}" class="btn btn-outline">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

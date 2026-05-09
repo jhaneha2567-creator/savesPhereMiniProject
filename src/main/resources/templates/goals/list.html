@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Savings Goals | SaveSphere</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/main.css}"/>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon"><i class="fas fa-shield-halved"></i></div><span class="brand-name">SaveSphere</span></div>
+    <ul class="sidebar-nav">
+        <li class="nav-item"><a th:href="@{/dashboard}" class="nav-link"><i class="fas fa-chart-pie nav-icon"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a th:href="@{/transactions}" class="nav-link"><i class="fas fa-exchange-alt nav-icon"></i><span>Transactions</span></a></li>
+        <li class="nav-item"><a th:href="@{/budgets}" class="nav-link"><i class="fas fa-wallet nav-icon"></i><span>Budgets</span></a></li>
+        <li class="nav-item"><a th:href="@{/goals}" class="nav-link active"><i class="fas fa-bullseye nav-icon"></i><span>Goals</span></a></li>
+        <li class="nav-item"><a th:href="@{/recurring}" class="nav-link"><i class="fas fa-sync-alt nav-icon"></i><span>Recurring</span></a></li>
+        <li class="nav-item"><a th:href="@{/reports}" class="nav-link"><i class="fas fa-chart-bar nav-icon"></i><span>Reports</span></a></li>
+        <li class="nav-item"><a th:href="@{/profile}" class="nav-link"><i class="fas fa-user-cog nav-icon"></i><span>Profile</span></a></li>
+    </ul>
+    <div class="sidebar-footer">
+        <div class="user-avatar" th:text="${#strings.substring(user.fullName,0,1).toUpperCase()}">U</div>
+        <div class="user-details"><span class="user-name" th:text="${user.fullName}">User</span><span class="user-role">Personal Finance</span></div>
+        <a th:href="@{/logout}" class="logout-btn"><i class="fas fa-sign-out-alt"></i></a>
+    </div>
+</nav>
+<div class="main-wrapper">
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+        <div class="topbar-title">Savings Goals</div>
+        <div class="topbar-actions"><a th:href="@{/goals/new}" class="btn btn-primary btn-sm"><i class="fas fa-plus me-1"></i> New Goal</a></div>
+    </header>
+    <div class="flash-container" th:if="${success != null}">
+        <div class="alert alert-success"><i class="fas fa-check-circle me-2"></i><span th:text="${success}"></span><button class="alert-close"><i class="fas fa-times"></i></button></div>
+    </div>
+    <main class="page-content">
+        <div th:if="${goals.empty}" class="card"><div class="empty-state">
+            <i class="fas fa-bullseye"></i><h3>No savings goals yet</h3>
+            <p><a th:href="@{/goals/new}" style="color:var(--primary);">Create your first goal</a></p>
+        </div></div>
+
+        <div class="goals-grid" th:unless="${goals.empty}">
+            <div class="goal-card" th:each="g : ${goals}" th:classappend="${g.completed}?' goal-completed':''">
+                <div class="goal-header">
+                    <div>
+                        <div class="goal-name" th:text="${g.name}">Goal</div>
+                        <div class="goal-desc" th:if="${g.description != null}" th:text="${g.description}">Desc</div>
+                    </div>
+                    <span class="badge" th:classappend="${g.completed}?'badge-success':'badge-warning'"
+                          th:text="${g.completed}?'Completed':'In Progress'">Status</span>
+                </div>
+                <div class="goal-amounts">
+                    <div>
+                        <div class="goal-amount-label">Saved</div>
+                        <div class="goal-amount-value text-success" th:text="'₹'+${#numbers.formatDecimal(g.currentAmount,1,'COMMA',0,'POINT')}">₹0</div>
+                    </div>
+                    <div>
+                        <div class="goal-amount-label">Target</div>
+                        <div class="goal-amount-value" th:text="'₹'+${#numbers.formatDecimal(g.targetAmount,1,'COMMA',0,'POINT')}">₹0</div>
+                    </div>
+                    <div>
+                        <div class="goal-amount-label">Remaining</div>
+                        <div class="goal-amount-value text-danger" th:text="'₹'+${#numbers.formatDecimal(g.remainingAmount,1,'COMMA',0,'POINT')}">₹0</div>
+                    </div>
+                </div>
+                <div class="progress-bar-wrap" style="height:10px;margin:12px 0;">
+                    <div class="progress-bar" th:classappend="${g.completed}?'success':(${g.progressPercent>=80}?'warning':'success')"
+                         th:style="'width:'+${g.progressPercent}+'%'"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:.8rem;color:var(--text-muted);">
+                    <span th:text="${#numbers.formatDecimal(g.progressPercent,1,1)}+'% complete'">0%</span>
+                    <span th:text="'Target: '+${#temporals.format(g.targetDate,'dd/MM/yyyy')}">Date</span>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:14px;">
+                    <a th:href="@{/goals/{id}/edit(id=${g.id})}" class="btn btn-outline btn-sm"><i class="fas fa-edit me-1"></i>Edit</a>
+                    <form th:action="@{/goals/{id}/delete(id=${g.id})}" method="post" class="delete-form">
+                        <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash me-1"></i>Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<a th:href="@{/goals/new}" class="fab"><i class="fas fa-plus"></i></a>
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

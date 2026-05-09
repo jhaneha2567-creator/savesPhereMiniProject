@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Transactions | SaveSphere</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/main.css}"/>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon"><i class="fas fa-shield-halved"></i></div><span class="brand-name">SaveSphere</span></div>
+    <ul class="sidebar-nav">
+        <li class="nav-item"><a th:href="@{/dashboard}" class="nav-link"><i class="fas fa-chart-pie nav-icon"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a th:href="@{/transactions}" class="nav-link active"><i class="fas fa-exchange-alt nav-icon"></i><span>Transactions</span></a></li>
+        <li class="nav-item"><a th:href="@{/budgets}" class="nav-link"><i class="fas fa-wallet nav-icon"></i><span>Budgets</span></a></li>
+        <li class="nav-item"><a th:href="@{/goals}" class="nav-link"><i class="fas fa-bullseye nav-icon"></i><span>Goals</span></a></li>
+        <li class="nav-item"><a th:href="@{/recurring}" class="nav-link"><i class="fas fa-sync-alt nav-icon"></i><span>Recurring</span></a></li>
+        <li class="nav-item"><a th:href="@{/reports}" class="nav-link"><i class="fas fa-chart-bar nav-icon"></i><span>Reports</span></a></li>
+        <li class="nav-item"><a th:href="@{/profile}" class="nav-link"><i class="fas fa-user-cog nav-icon"></i><span>Profile</span></a></li>
+    </ul>
+    <div class="sidebar-footer">
+        <div class="user-avatar" th:text="${#strings.substring(user.fullName,0,1).toUpperCase()}">U</div>
+        <div class="user-details"><span class="user-name" th:text="${user.fullName}">User</span><span class="user-role">Personal Finance</span></div>
+        <a th:href="@{/logout}" class="logout-btn"><i class="fas fa-sign-out-alt"></i></a>
+    </div>
+</nav>
+
+<div class="main-wrapper">
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+        <div class="topbar-title">Transactions</div>
+        <div class="topbar-actions">
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('importModal').style.display='flex'">
+                <i class="fas fa-upload me-1"></i> Import CSV
+            </button>
+            <a th:href="@{/transactions/new}" class="btn btn-primary btn-sm"><i class="fas fa-plus me-1"></i> Add</a>
+        </div>
+    </header>
+
+    <div class="flash-container" th:if="${success != null}">
+        <div class="alert alert-success"><i class="fas fa-check-circle me-2"></i><span th:text="${success}"></span><button class="alert-close"><i class="fas fa-times"></i></button></div>
+    </div>
+    <div class="flash-container" th:if="${error != null}">
+        <div class="alert alert-danger"><i class="fas fa-exclamation-circle me-2"></i><span th:text="${error}"></span><button class="alert-close"><i class="fas fa-times"></i></button></div>
+    </div>
+
+    <main class="page-content">
+
+        <!-- Global Search -->
+        <form th:action="@{/transactions}" method="get" class="search-bar mb-3">
+            <div class="search-wrap">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" name="q" class="search-input" placeholder="Search transactions by title, description or amount..."
+                       th:value="${searchQuery}"/>
+                <button type="submit" class="btn btn-primary btn-sm">Search</button>
+                <a th:href="@{/transactions}" class="btn btn-outline btn-sm" th:if="${searchQuery != null}">Clear</a>
+            </div>
+        </form>
+
+        <!-- Filter Bar -->
+        <form th:action="@{/transactions}" method="get" class="filter-bar" th:if="${searchQuery == null}">
+            <div class="filter-group">
+                <label class="filter-label">Type</label>
+                <select name="type" class="filter-control">
+                    <option value="">All Types</option>
+                    <option th:each="t : ${types}" th:value="${t}" th:text="${t}" th:selected="${t == selectedType}"></option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Category</label>
+                <select name="category" class="filter-control">
+                    <option value="">All Categories</option>
+                    <option th:each="c : ${categories}" th:value="${c}" th:text="${c.displayName}" th:selected="${c == selectedCategory}"></option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">From Date</label>
+                <div class="date-input-wrap" onclick="this.querySelector('.filter-date-hidden').showPicker ? this.querySelector('.filter-date-hidden').showPicker() : this.querySelector('.filter-date-hidden').click()">
+                    <input type="text" class="filter-control date-display" placeholder="dd/MM/yyyy" readonly
+                           th:value="${startDate != null and startDate.year > 2015 ? #temporals.format(startDate,'dd/MM/yyyy') : ''}"/>
+                    <input type="date" name="start" class="filter-date-hidden"
+                           th:value="${startDate != null and startDate.year > 2015 ? #temporals.format(startDate,'yyyy-MM-dd') : ''}"/>
+                    <i class="fas fa-calendar-alt date-cal-icon"></i>
+                </div>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">To Date</label>
+                <div class="date-input-wrap" onclick="this.querySelector('.filter-date-hidden').showPicker ? this.querySelector('.filter-date-hidden').showPicker() : this.querySelector('.filter-date-hidden').click()">
+                    <input type="text" class="filter-control date-display" placeholder="dd/MM/yyyy" readonly
+                           th:value="${endDate != null and endDate.year < 2100 ? #temporals.format(endDate,'dd/MM/yyyy') : ''}"/>
+                    <input type="date" name="end" class="filter-date-hidden"
+                           th:value="${endDate != null and endDate.year < 2100 ? #temporals.format(endDate,'yyyy-MM-dd') : ''}"/>
+                    <i class="fas fa-calendar-alt date-cal-icon"></i>
+                </div>
+            </div>
+            <div class="filter-group" style="justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-filter me-1"></i> Filter</button>
+                <a th:href="@{/transactions}" class="btn btn-outline btn-sm">Clear</a>
+            </div>
+        </form>
+
+        <!-- Table -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title"><i class="fas fa-list"></i> All Transactions</div>
+                <span style="font-size:.82rem;color:var(--text-muted);" th:text="${transactions.totalElements} + ' records'"></span>
+            </div>
+            <div th:if="${transactions.empty}" class="empty-state">
+                <i class="fas fa-receipt"></i><h3>No transactions found</h3>
+                <p>Try adjusting your filters or <a th:href="@{/transactions/new}" style="color:var(--primary);">add a transaction</a></p>
+            </div>
+            <div class="table-wrapper" th:unless="${transactions.empty}">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Type</th>
+                        <th>Date</th>
+                        <th style="text-align:right;">Amount</th>
+                        <th style="text-align:center;">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="t : ${transactions}">
+                        <td>
+                            <div style="font-weight:600;" th:text="${t.title}">Title</div>
+                            <div style="font-size:.75rem;color:var(--text-muted);" th:if="${t.description != null and !t.description.isEmpty()}"
+                                 th:text="${#strings.abbreviate(t.description, 50)}"></div>
+                            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;" th:if="${!t.tags.empty}">
+                                <span th:each="tag : ${t.tags}" class="tag-chip"
+                                      th:style="'background:' + ${tag.color != null ? tag.color + '22' : '#6366f122'} + ';color:' + ${tag.color != null ? tag.color : '#6366f1'}"
+                                      th:text="${tag.name}">tag</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:6px;">
+                                <i th:class="'fas ' + ${t.category.icon}" style="color:var(--primary);width:16px;"></i>
+                                <span th:text="${t.category.displayName}">Category</span>
+                            </div>
+                        </td>
+                        <td><span class="badge" th:classappend="${t.type.name()=='INCOME'}?'badge-income':'badge-expense'" th:text="${t.type.name()}">Type</span></td>
+                        <td th:text="${#temporals.format(t.transactionDate,'dd/MM/yyyy')}">Date</td>
+                        <td style="text-align:right;">
+                            <span style="font-weight:700;" th:classappend="${t.type.name()=='INCOME'}?'text-success':'text-danger'"
+                                  th:text="(${t.type.name()=='INCOME'}?'+':'-')+'₹'+${#numbers.formatDecimal(t.amount,1,'COMMA',0,'POINT')}">₹0</span>
+                        </td>
+                        <td style="text-align:center;">
+                            <div style="display:flex;gap:6px;justify-content:center;">
+                                <a th:href="@{/transactions/{id}/edit(id=${t.id})}" class="btn btn-outline btn-icon" title="Edit"><i class="fas fa-edit"></i></a>
+                                <form th:action="@{/transactions/{id}/delete(id=${t.id})}" method="post" class="delete-form">
+                                    <button type="submit" class="btn btn-danger btn-icon" title="Delete"><i class="fas fa-trash"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination" th:if="${transactions.totalPages > 1}">
+                <a th:href="@{/transactions(page=${transactions.number-1},type=${selectedType},category=${selectedCategory},q=${searchQuery})}"
+                   class="page-btn" th:classappend="${transactions.first}?'disabled':''"><i class="fas fa-chevron-left"></i></a>
+                <a th:each="i : ${#numbers.sequence(0,transactions.totalPages-1)}"
+                   th:href="@{/transactions(page=${i},type=${selectedType},category=${selectedCategory},q=${searchQuery})}"
+                   class="page-btn" th:classappend="${i==transactions.number}?'active':''" th:text="${i+1}">1</a>
+                <a th:href="@{/transactions(page=${transactions.number+1},type=${selectedType},category=${selectedCategory},q=${searchQuery})}"
+                   class="page-btn" th:classappend="${transactions.last}?'disabled':''"><i class="fas fa-chevron-right"></i></a>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Import Modal -->
+<div id="importModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3><i class="fas fa-upload me-2"></i>Import Transactions (CSV)</h3>
+            <button onclick="document.getElementById('importModal').style.display='none'" class="modal-close"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:12px;">
+                CSV format: <code>Date (dd/MM/yyyy), Title, Description, Type (INCOME/EXPENSE), Category, Amount</code>
+            </p>
+            <form th:action="@{/transactions/import}" method="post" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label class="form-label">Select CSV File</label>
+                    <input type="file" name="file" accept=".csv" class="form-control" required/>
+                </div>
+                <button type="submit" class="btn btn-primary w-100"><i class="fas fa-upload me-1"></i> Import</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Floating Add Button -->
+<a th:href="@{/transactions/new}" class="fab" title="Add Transaction"><i class="fas fa-plus"></i></a>
+
+<script th:src="@{/js/main.js}"></script>
+<script>
+// Sync hidden date picker value → visible dd/MM/yyyy text input
+document.querySelectorAll('.filter-date-hidden').forEach(hidden => {
+    const display = hidden.previousElementSibling; // the text input
+    hidden.addEventListener('change', () => {
+        if (hidden.value) {
+            const [y, m, d] = hidden.value.split('-');
+            display.value = `${d}/${m}/${y}`;
+        } else {
+            display.value = '';
+        }
+    });
+});
+</script>
+</body>
+</html>

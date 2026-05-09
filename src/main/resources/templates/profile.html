@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Profile & Settings | SaveSphere</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/main.css}"/>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon"><i class="fas fa-shield-halved"></i></div><span class="brand-name">SaveSphere</span></div>
+    <ul class="sidebar-nav">
+        <li class="nav-item"><a th:href="@{/dashboard}" class="nav-link"><i class="fas fa-chart-pie nav-icon"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a th:href="@{/transactions}" class="nav-link"><i class="fas fa-exchange-alt nav-icon"></i><span>Transactions</span></a></li>
+        <li class="nav-item"><a th:href="@{/budgets}" class="nav-link"><i class="fas fa-wallet nav-icon"></i><span>Budgets</span></a></li>
+        <li class="nav-item"><a th:href="@{/goals}" class="nav-link"><i class="fas fa-bullseye nav-icon"></i><span>Goals</span></a></li>
+        <li class="nav-item"><a th:href="@{/recurring}" class="nav-link"><i class="fas fa-sync-alt nav-icon"></i><span>Recurring</span></a></li>
+        <li class="nav-item"><a th:href="@{/reports}" class="nav-link"><i class="fas fa-chart-bar nav-icon"></i><span>Reports</span></a></li>
+        <li class="nav-item"><a th:href="@{/profile}" class="nav-link active"><i class="fas fa-user-cog nav-icon"></i><span>Profile</span></a></li>
+    </ul>
+    <div class="sidebar-footer">
+        <div class="user-avatar" th:text="${#strings.substring(user.fullName,0,1).toUpperCase()}">U</div>
+        <div class="user-details"><span class="user-name" th:text="${user.fullName}">User</span><span class="user-role">Personal Finance</span></div>
+        <a th:href="@{/logout}" class="logout-btn"><i class="fas fa-sign-out-alt"></i></a>
+    </div>
+</nav>
+<div class="main-wrapper">
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+        <div class="topbar-title">Profile & Settings</div>
+    </header>
+    <div class="flash-container" th:if="${success != null}">
+        <div class="alert alert-success"><i class="fas fa-check-circle me-2"></i><span th:text="${success}"></span><button class="alert-close"><i class="fas fa-times"></i></button></div>
+    </div>
+    <div class="flash-container" th:if="${error != null}">
+        <div class="alert alert-danger"><i class="fas fa-exclamation-circle me-2"></i><span th:text="${error}"></span><button class="alert-close"><i class="fas fa-times"></i></button></div>
+    </div>
+    <main class="page-content">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+            <!-- Profile Info -->
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i class="fas fa-user"></i> Profile Information</div></div>
+                <div class="card-body">
+                    <form th:action="@{/profile/update}" method="post">
+                        <div class="form-group">
+                            <label class="form-label">Full Name</label>
+                            <input type="text" name="fullName" class="form-control" th:value="${user.fullName}" required/>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input type="email" name="email" class="form-control" th:value="${user.email}" required/>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Username</label>
+                            <input type="text" class="form-control" th:value="${user.username}" disabled style="opacity:.6;"/>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Member Since</label>
+                            <input type="text" class="form-control" th:value="${#temporals.format(user.createdAt,'dd/MM/yyyy')}" disabled style="opacity:.6;"/>
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i> Update Profile</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Change Password -->
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i class="fas fa-lock"></i> Change Password</div></div>
+                <div class="card-body">
+                    <form th:action="@{/profile/password}" method="post" th:object="${changePasswordDto}">
+                        <div class="form-group">
+                            <label class="form-label">Current Password <span class="required">*</span></label>
+                            <div class="input-icon-wrap">
+                                <i class="fas fa-lock input-icon"></i>
+                                <input type="password" th:field="*{currentPassword}" class="form-control" placeholder="Current password" style="padding-left:40px;"/>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">New Password <span class="required">*</span></label>
+                            <div class="input-icon-wrap">
+                                <i class="fas fa-lock input-icon"></i>
+                                <input type="password" th:field="*{newPassword}" class="form-control" placeholder="Min 6 characters" style="padding-left:40px;"/>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Confirm New Password <span class="required">*</span></label>
+                            <div class="input-icon-wrap">
+                                <i class="fas fa-lock input-icon"></i>
+                                <input type="password" th:field="*{confirmPassword}" class="form-control" placeholder="Repeat new password" style="padding-left:40px;"/>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-key me-1"></i> Change Password</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- App Settings -->
+            <div class="card" style="grid-column:1/-1;">
+                <div class="card-header"><div class="card-title"><i class="fas fa-cog"></i> App Settings</div></div>
+                <div class="card-body">
+                    <form th:action="@{/profile/settings}" method="post" th:object="${settings}">
+                        <div class="form-grid-3">
+                            <div class="form-group">
+                                <label class="form-label">Currency Symbol</label>
+                                <input type="text" th:field="*{currencySymbol}" class="form-control" placeholder="₹"/>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Currency Code</label>
+                                <input type="text" th:field="*{currencyCode}" class="form-control" placeholder="INR"/>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Fiscal Year Start Month</label>
+                                <select th:field="*{fiscalYearStartMonth}" class="form-control">
+                                    <option th:each="i : ${#numbers.sequence(1,12)}"
+                                            th:value="${i}"
+                                            th:text="${{'January','February','March','April','May','June','July','August','September','October','November','December'}[i-1]}"
+                                            th:selected="${i == settings.fiscalYearStartMonth}"></option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:24px;margin-bottom:20px;flex-wrap:wrap;">
+                            <label class="toggle-label">
+                                <input type="checkbox" th:field="*{darkMode}" class="toggle-input"/>
+                                <span class="toggle-switch"></span>
+                                <span>Dark Mode</span>
+                            </label>
+                            <label class="toggle-label">
+                                <input type="checkbox" th:field="*{emailAlerts}" class="toggle-input"/>
+                                <span class="toggle-switch"></span>
+                                <span>Email Alerts</span>
+                            </label>
+                            <label class="toggle-label">
+                                <input type="checkbox" th:field="*{budgetAlerts}" class="toggle-input"/>
+                                <span class="toggle-switch"></span>
+                                <span>Budget Alerts</span>
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i> Save Settings</button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

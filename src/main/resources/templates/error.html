@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Error | SaveSphere</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/main.css}"/>
+    <style>
+        body { display:flex; align-items:center; justify-content:center; min-height:100vh; background:var(--bg); }
+        .error-card { background:#fff; border-radius:20px; padding:48px 40px; max-width:480px; width:100%; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,.12); }
+        .error-icon { font-size:3.5rem; color:var(--danger); margin-bottom:20px; }
+        .error-code { font-size:4rem; font-weight:800; color:var(--primary); line-height:1; margin-bottom:8px; }
+        .error-title { font-size:1.2rem; font-weight:700; color:var(--text-primary); margin-bottom:10px; }
+        .error-msg { font-size:.875rem; color:var(--text-muted); margin-bottom:28px; }
+    </style>
+</head>
+<body>
+<div class="error-card">
+    <div class="error-icon"><i class="fas fa-triangle-exclamation"></i></div>
+    <div class="error-code" th:text="${status}">500</div>
+    <div class="error-title" th:text="${error ?: 'Something went wrong'}">Error</div>
+    <div class="error-msg" th:text="${message ?: 'An unexpected error occurred. Please try again.'}">Error message</div>
+    <a href="/dashboard" class="btn btn-primary" style="display:inline-flex;">
+        <i class="fas fa-home me-1"></i> Back to Dashboard
+    </a>
+</div>
+</body>
+</html>
